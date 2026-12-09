@@ -408,6 +408,33 @@ test.serial("preserve references (msgpackr)", async (t) => {
     }
 });
 
+test.serial("msgpackr: response data holds only the response", async (t) => {
+    const apiDefinition = {
+        method: ActionType.Promise<number, string[]>(),
+    };
+    const channel = randomStr();
+    const service = createService({channel, apiDefinition});
+    const em = new EventEmitter();
+    const emOpts = {listener: em, emitter: em};
+    const emitSpy = sinon.spy(em, "emit");
+    const caller = service.caller(emOpts, {timeoutMs: 5000, serialization: "msgpackr"});
+    const buildItems = (count: number) => Array.from({length: count}, (_, i) => `item ${i}`);
+
+    service.register({method: async (count) => buildItems(count)}, em);
+
+    // a few MB response first, then small ones, which "msgpackr" packs into the same (big) write buffer
+    for (const count of [200000, 10, 10]) {
+        t.deepEqual(await caller("method")(count), buildItems(count));
+        const [{data}] = emitSpy.getCalls()
+            .map(({args: [, payload]}) => payload)
+            .filter((payload) => payload.type === "response" && "data" in payload)
+            .reverse() as Array<{ data: Uint8Array }>;
+        // the data isn't a view on a bigger buffer, IPC transports would clone all of it
+        t.is(data.byteOffset, 0);
+        t.is(data.buffer.byteLength, data.byteLength);
+    }
+});
+
 function randomStr(): string {
     return new UUID(4).format();
 }

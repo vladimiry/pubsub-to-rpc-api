@@ -3,10 +3,9 @@ import {deserializeError} from "serialize-error";
 import {filter, finalize, map, mergeMap, takeUntil, takeWhile} from "rxjs/operators";
 import {from, lastValueFrom, NEVER, Observable, race, Subject, throwError, timer} from "rxjs";
 import jsan from "jsan";
-import {Packr} from "msgpackr";
 import UUID from "pure-uuid";
 
-import {curryLogger, curryOwnFunctionMembers} from "../private/util";
+import {curryLogger, curryOwnFunctionMembers, msgpackrUnpack} from "../private/util";
 import * as M from "../model";
 import * as PM from "../private/model";
 
@@ -119,9 +118,8 @@ export function buildClientMethods<AD extends M.ApiDefinition<AD>, ACA extends P
                             serialization === "jsan"
                                 ? jsan.parse(payload.data as unknown as string)
                                 : (
-                                    // TODO cache/reuse "msgpackr.Packr" instance
                                     serialization === "msgpackr"
-                                        ? new Packr({structuredClone: true}).unpack(payload.data as unknown as Buffer)
+                                        ? msgpackrUnpack(payload.data as unknown as Uint8Array)
                                         : payload.data
                                 ),
                         ];
