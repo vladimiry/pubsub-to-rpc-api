@@ -1,10 +1,9 @@
 import {from, Observable, Subscription, throwError} from "rxjs";
 import jsan from "jsan";
-import {Packr} from "msgpackr";
 // @transform-path ./../bundled_modules/serialize-error/index.js
 import {serializeError} from "serialize-error";
 
-import {curryLogger, curryOwnFunctionMembers} from "../private/util";
+import {curryLogger, curryOwnFunctionMembers, msgpackrPack} from "../private/util";
 import * as M from "../model";
 import * as PM from "../private/model";
 
@@ -96,8 +95,7 @@ export function buildProviderMethods<AD extends M.ApiDefinition<AD>, ACA extends
                                 const responseData = serialization === "jsan"
                                     ? jsan.stringify(value, undefined, undefined, {refs: true})
                                     : serialization === "msgpackr"
-                                        // TODO cache/reuse "msgpackr.Packr" instance
-                                        ? new Packr({structuredClone: true}).pack(value)
+                                        ? msgpackrPack(value)
                                         : value;
                                 emit({...basePayloadResponse, data: responseData as typeof value});
                             },
