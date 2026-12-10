@@ -1,10 +1,10 @@
 import {ActionType, createService, subscribableLikeToObservable} from "lib";
 import {bufferCount, delay, map, take} from "rxjs/operators";
-import {EventEmitter} from "events";
+import {createRequire} from "node:module";
+import {EventEmitter} from "node:events";
 import {from, interval, lastValueFrom, merge, of, throwError} from "rxjs";
 import * as PM from "lib/private/model";
-import rewiremock from "rewiremock";
-import sinon from "sinon";
+import {match as sinonMatch, spy as sinonSpy} from "sinon";
 import test from "ava";
 import UUID from "pure-uuid";
 
@@ -30,8 +30,8 @@ test.serial("calling 3 methods", async (t) => {
     const method2ExpectedItems = [0, 1, 2].map((i) => ({output2: method2Input * i}));
     const method3Input = 345;
     const method3ExpectedItems = [0, 1, 2].map((i) => ({output3: method3Input * i}));
-    const clientEmitterSpy = sinon.spy(clientEmitters.emitter, "emit");
-    const providerEmitterSpy = sinon.spy(providerEmitters.emitter, "emit");
+    const clientEmitterSpy = sinonSpy(clientEmitters.emitter, "emit");
+    const providerEmitterSpy = sinonSpy(providerEmitters.emitter, "emit");
     const client = service.caller(clientEmitters);
 
     service.register(
@@ -71,7 +71,7 @@ test.serial("calling 3 methods", async (t) => {
 
     t.true(clientEmitterSpy.calledWithExactly(
         channel,
-        sinon.match((request: PM.PayloadRequest<typeof apiDefinition>) => {
+        sinonMatch((request: PM.PayloadRequest<typeof apiDefinition>) => {
             const uid = Boolean(request.uid.length);
             const type = request.type === "request";
             const name = request.name === "method1" || request.name === "method2"
@@ -91,7 +91,7 @@ test.serial("calling 3 methods", async (t) => {
 
     t.true(providerEmitterSpy.calledWithExactly(
         channel,
-        sinon.match((response: PM.PayloadResponse<typeof apiDefinition>) => {
+        sinonMatch((response: PM.PayloadResponse<typeof apiDefinition>) => {
             const uid = Boolean(response.uid.length);
             const type = response.type === "response";
             const data = "data" in response
@@ -190,19 +190,21 @@ test.serial("timeout error", async (t) => {
 
 test.serial("zero timeout", async (t) => {
     const emitter = new EventEmitter();
-    const mockedRxjs = {timer: sinon.spy((await import("rxjs")).timer)} as PM.Any;
-    const {createService: createServiceMocked} = await rewiremock.around(
-        () => import("lib"),
-        (mock) => mock(() => import("rxjs")).callThrough().with(mockedRxjs),
-    );
-    const service = createServiceMocked({channel: "123", apiDefinition: {"method": ActionType.Promise<number, string>()}});
-    service.register({method: async (value) => String(value)}, emitter);
-    const client = service.caller({emitter, listener: emitter});
-    await client("method", {timeoutMs: 111})(123);
-    await client("method", {timeoutMs: 0})(123);
-    await client("method", {timeoutMs: 0})(123);
-    t.true(mockedRxjs.timer.calledWithExactly(111));
-    t.is(mockedRxjs.timer.callCount, 1);
+    const require = createRequire(import.meta.url);
+    const timerModule = require("rxjs/internal/observable/timer");
+    const timerSpy = sinonSpy(timerModule, "timer");
+    try {
+        const service = createService({channel: "123", apiDefinition: {"method": ActionType.Promise<number, string>()}});
+        service.register({method: async (value) => String(value)}, emitter);
+        const client = service.caller({emitter, listener: emitter});
+        await client("method", {timeoutMs: 111})(123);
+        await client("method", {timeoutMs: 0})(123);
+        await client("method", {timeoutMs: 0})(123);
+        t.true(timerSpy.calledWithExactly(111));
+        t.is(timerSpy.callCount, 1);
+    } finally {
+        timerSpy.restore();
+    }
 });
 
 test.serial("calling method without arguments", async (t) => {
@@ -213,12 +215,12 @@ test.serial("calling method without arguments", async (t) => {
     const channel = randomStr();
     const service = createService({channel, apiDefinition});
     const em = new EventEmitter();
-    const emitSpy = sinon.spy(em, "emit");
+    const emitSpy = sinonSpy(em, "emit");
 
     service.register(
         {
             methodObservable: () => of(void 0),
-            methodPromise: async () => {}, // tslint:disable-line:no-empty
+            methodPromise: async () => {},
         },
         em,
     );
@@ -228,7 +230,7 @@ test.serial("calling method without arguments", async (t) => {
 
     t.true(emitSpy.calledWithExactly(
         channel,
-        sinon.match(
+        sinonMatch(
             (request: PM.PayloadRequest<typeof apiDefinition>) => {
                 return request.type === "request" && !request.args.length;
             },
@@ -268,87 +270,83 @@ test.serial("stream", async (t) => {
     const expected = new Array(count).fill(0).map((...[, i]) => start + i);
     t.deepEqual(expected, actual);
 });
-
 test.serial("preserve references (jsan)", async (t) => {
-    const {parse, stringify} = await import("jsan");
-    const mockedJsan = {
-        parse: sinon.spy(parse),
-        stringify: sinon.spy(stringify),
-    };
-    const {createService: createServiceMocked} = await rewiremock.around(
-        () => import("lib"),
-        (mock) => {
-            mock(() => import("jsan")).callThrough().with(mockedJsan);
-        },
-    );
+    const require = createRequire(import.meta.url);
+    const jsan = require("jsan");
+    const parseSpy = sinonSpy(jsan, "parse");
+    const stringifySpy = sinonSpy(jsan, "stringify");
+    try {
+        interface O1 {
+            n: number;
+            o: { s: string };
+        }
 
-    interface O1 {
-        n: number;
-        o: { s: string };
+        interface Output {
+            o1: O1;
+            o1_list: O1[];
+        }
+
+        const apiDefinition = {
+            method: ActionType.Observable<boolean, Output>(),
+        };
+        const channel = randomStr();
+        const service = createService({channel, apiDefinition});
+        const em = new EventEmitter();
+        const emOpts = {listener: em, emitter: em};
+        const structureCloningCaller = service.caller(emOpts, {timeoutMs: 500, serialization: "jsan"});
+        const expectedDataO1 = {n: 123, o: {s: "345"}};
+        const expectedData = {o1: expectedDataO1, o1_list: [expectedDataO1, expectedDataO1, expectedDataO1]};
+        // eslint-disable-next-line @stylistic/max-len
+        const expectedJsanStr = `{"o1":{"n":${expectedDataO1.n},"o":{"s":"${expectedDataO1.o.s}"}},"o1_list":[{"$jsan":"$.o1"},{"$jsan":"$.o1"},{"$jsan":"$.o1"}]}`;
+
+        service.register({
+            method: (clone) => {
+                return of(
+                    clone
+                        ? JSON.parse(JSON.stringify(expectedData))
+                        : expectedData,
+                );
+            },
+        }, em);
+
+        t.is(0, parseSpy.callCount);
+        t.is(0, stringifySpy.callCount);
+        const noStructureCloningCalledData = await lastValueFrom(
+            service.call("method", {timeoutMs: 100}, emOpts)(true),
+        );
+        t.is(0, parseSpy.callCount);
+        t.is(0, stringifySpy.callCount);
+        t.deepEqual(expectedData, noStructureCloningCalledData);
+        for (const o1 of noStructureCloningCalledData.o1_list) {
+            t.false(noStructureCloningCalledData.o1 === o1);
+        }
+
+        const calledWithCallerData = await lastValueFrom(
+            structureCloningCaller("method")(false),
+        );
+        t.is(1, parseSpy.callCount);
+        t.is(1, stringifySpy.callCount);
+        t.deepEqual(expectedData, calledWithCallerData);
+        for (const o1 of calledWithCallerData.o1_list) {
+            t.true(calledWithCallerData.o1 === o1);
+        }
+
+        const directMethodCalledData = await lastValueFrom(
+            service.call("method", {timeoutMs: 100, serialization: "jsan"}, emOpts)(false),
+        );
+        t.is(2, parseSpy.callCount);
+        t.is(2, stringifySpy.callCount);
+        t.deepEqual(expectedData, directMethodCalledData);
+        for (const o1 of directMethodCalledData.o1_list) {
+            t.true(directMethodCalledData.o1 === o1);
+        }
+
+        t.true(stringifySpy.alwaysCalledWithExactly(expectedData, undefined, undefined, {refs: true}));
+        t.true(parseSpy.alwaysCalledWithExactly(expectedJsanStr));
+    } finally {
+        parseSpy.restore();
+        stringifySpy.restore();
     }
-
-    interface Output {
-        o1: O1;
-        o1_list: O1[];
-    }
-
-    const apiDefinition = {
-        method: ActionType.Observable<boolean, Output>(),
-    };
-    const channel = randomStr();
-    const service = createServiceMocked({channel, apiDefinition});
-    const em = new EventEmitter();
-    const emOpts = {listener: em, emitter: em};
-    const structureCloningCaller = service.caller(emOpts, {timeoutMs: 500, serialization: "jsan"});
-    const expectedDataO1 = {n: 123, o: {s: "345"}};
-    const expectedData = {o1: expectedDataO1, o1_list: [expectedDataO1, expectedDataO1, expectedDataO1]};
-    // tslint:disable-next-line:max-line-length
-    const expectedJsanStr = `{"o1":{"n":${expectedDataO1.n},"o":{"s":"${expectedDataO1.o.s}"}},"o1_list":[{"$jsan":"$.o1"},{"$jsan":"$.o1"},{"$jsan":"$.o1"}]}`;
-
-    service.register({
-        method: (clone) => {
-            return of(
-                clone
-                    ? JSON.parse(JSON.stringify(expectedData))
-                    : expectedData,
-            );
-        },
-    }, em);
-
-    t.is(0, mockedJsan.parse.callCount);
-    t.is(0, mockedJsan.stringify.callCount);
-    const noStructureCloningCalledData = await lastValueFrom(
-        service.call("method", {timeoutMs: 100}, emOpts)(true),
-    );
-    t.is(0, mockedJsan.parse.callCount);
-    t.is(0, mockedJsan.stringify.callCount);
-    t.deepEqual(expectedData, noStructureCloningCalledData);
-    for (const o1 of noStructureCloningCalledData.o1_list) {
-        t.false(noStructureCloningCalledData.o1 === o1);
-    }
-
-    const calledWithCallerData = await lastValueFrom(
-        structureCloningCaller("method")(false),
-    );
-    t.is(1, mockedJsan.parse.callCount);
-    t.is(1, mockedJsan.stringify.callCount);
-    t.deepEqual(expectedData, calledWithCallerData);
-    for (const o1 of calledWithCallerData.o1_list) {
-        t.true(calledWithCallerData.o1 === o1);
-    }
-
-    const directMethodCalledData = await lastValueFrom(
-        service.call("method", {timeoutMs: 100, serialization: "jsan"}, emOpts)(false),
-    );
-    t.is(2, mockedJsan.parse.callCount);
-    t.is(2, mockedJsan.stringify.callCount);
-    t.deepEqual(expectedData, directMethodCalledData);
-    for (const o1 of directMethodCalledData.o1_list) {
-        t.true(directMethodCalledData.o1 === o1);
-    }
-
-    t.true(mockedJsan.stringify.alwaysCalledWithExactly(expectedData, undefined, undefined, {refs: true}));
-    t.true(mockedJsan.parse.alwaysCalledWithExactly(expectedJsanStr));
 });
 
 test.serial("preserve references (msgpackr)", async (t) => {
@@ -416,7 +414,7 @@ test.serial("msgpackr: response data holds only the response", async (t) => {
     const service = createService({channel, apiDefinition});
     const em = new EventEmitter();
     const emOpts = {listener: em, emitter: em};
-    const emitSpy = sinon.spy(em, "emit");
+    const emitSpy = sinonSpy(em, "emit");
     const caller = service.caller(emOpts, {timeoutMs: 5000, serialization: "msgpackr"});
     const buildItems = (count: number) => Array.from({length: count}, (_, i) => `item ${i}`);
 

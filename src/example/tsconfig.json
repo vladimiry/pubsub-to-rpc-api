@@ -1,11 +1,7 @@
 {
   "extends": "./../../tsconfig.json",
-  "compilerOptions": {
-    "lib": [
-      "dom",
-      "es2015",
-      "es2017.object"
-    ]
+  "compilerOptions":{
+        "rootDir": ".",
   },
   "files": [
     "./readme/index.ts"

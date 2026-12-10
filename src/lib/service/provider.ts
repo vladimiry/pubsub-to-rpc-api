@@ -1,5 +1,5 @@
 import {from, Observable, Subscription, throwError} from "rxjs";
-import jsan from "jsan";
+import {stringify as jsanStringify} from "jsan";
 // @transform-path ./../bundled_modules/serialize-error/index.js
 import {serializeError} from "serialize-error";
 
@@ -15,7 +15,7 @@ export function buildProviderMethods<AD extends M.ApiDefinition<AD>, ACA extends
             actions,
             eventEmitter,
             {
-                logger: _logger_, // tslint:disable-line:variable-name
+                logger: _logger_,
                 onEventResolver = (...listenerArgs) => {
                     return {
                         payload: listenerArgs[PM.ON_EVENT_LISTENER_DEFAULT_PAYLOAD_ARG_INDEX],
@@ -90,22 +90,22 @@ export function buildProviderMethods<AD extends M.ApiDefinition<AD>, ACA extends
 
                         return {
                             next(value: ActionUnpackedOutput) {
-                                logger.debug(`notification.emit`, baseLogData);
+                                logger.debug("notification.emit", baseLogData);
                                 const {serialization} = payload;
                                 const responseData = serialization === "jsan"
-                                    ? jsan.stringify(value, undefined, undefined, {refs: true})
+                                    ? jsanStringify(value, undefined, undefined, {refs: true})
                                     : serialization === "msgpackr"
                                         ? msgpackrPack(value)
                                         : value;
                                 emit({...basePayloadResponse, data: responseData as typeof value});
                             },
                             error(error: Error) {
-                                logger.error(`notification.error`, baseLogData, error);
+                                logger.error("notification.error", baseLogData, error);
                                 emit({...basePayloadResponse, error: serializeError(error)});
                                 unsubscribe();
                             },
                             complete() {
-                                logger.debug(`notification.complete`, baseLogData);
+                                logger.debug("notification.complete", baseLogData);
                                 emit({...basePayloadResponse, complete: true});
                                 unsubscribe();
                             },
@@ -128,7 +128,7 @@ export function buildProviderMethods<AD extends M.ApiDefinition<AD>, ACA extends
 
             eventEmitter.on(...listenerSubscriptionArgs);
 
-            logger.info(`registered`, JSON.stringify({actionsKeys: Object.keys(actions)}));
+            logger.info("registered", JSON.stringify({actionsKeys: Object.keys(actions)}));
 
             return {
                 deregister() {

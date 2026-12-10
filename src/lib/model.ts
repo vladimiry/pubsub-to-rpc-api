@@ -58,12 +58,12 @@ export interface Logger {
 interface ScanResult<API> {
     ApiImpl: API;
     ApiImplArgs: {
-        [K in keyof API]: API[K] extends (...args: infer IN) => Observable<infer OUT> | Promise<infer OUT> | SubscribableLike<infer OUT>
+        [K in keyof API]: API[K] extends (...args: infer IN) => Observable<unknown> | Promise<unknown> | SubscribableLike<unknown>
             ? IN
             : never
     };
     ApiImplReturns: {
-        [K in keyof API]: API[K] extends (...args: infer IN) => Observable<infer OUT> | Promise<infer OUT> | SubscribableLike<infer OUT>
+        [K in keyof API]: API[K] extends (...args: never[]) => Observable<infer OUT> | Promise<infer OUT> | SubscribableLike<infer OUT>
             ? OUT
             : never
     };
@@ -72,7 +72,7 @@ interface ScanResult<API> {
 
 export type ScanService<I extends ({
     [RN1 in RN]: I[RN1] extends {
-        [RN2 in RN]: <AD extends ApiDefinition<AD>, A extends Actions<AD>>(actions: A, ...rest: infer A) => infer R;
+        [RN2 in RN]: <AD extends ApiDefinition<AD>, A extends Actions<AD>>(actions: A, ...rest: never[]) => unknown;
     } ? I[RN1] : never
 }) extends never
     ? { [d in RN]: (...args: PM.Any[]) => PM.Any }
@@ -98,7 +98,6 @@ export type SubscribableLike<T> = PM.NoExtraProperties<{
     subscribeLike: Subscribable<T>["subscribe"];
 }>
 
-// tslint:disable-next-line:variable-name
 export const ActionType = {
     Promise: <IN extends PM.Any = void, OUT extends PM.Any = void>() => {
         const result = "promise";

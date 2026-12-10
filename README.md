@@ -6,9 +6,9 @@ Is a Node.js / browser library that converts _publish-subscribe / IPC_ - like in
 
 ## Getting started
 
-Your project needs `rxjs@6` to be installed, which is a peer dependency of this module.
+Your project needs `rxjs@7` to be installed, which is a peer dependency of this module.
 
-Example-related source code is located [here](src/example/readme), can be executed by running `yarn example` console command.
+Example-related source code is located [here](src/example/readme), can be executed by running `pnpm run example:run` console command.
 
 Let's first describe API methods and create service instance ([shared/index.ts](src/example/readme/shared/index.ts)):
 ```typescript
@@ -84,7 +84,6 @@ API_SERVICE.register(
 
 Now we can call the defined and implemented methods in a type-safe way ([client/index.ts](src/example/readme/client/index.ts)):
 ```typescript
-// tslint:disable:no-console
 
 import {API_SERVICE} from "../shared";
 import {EM_CLIENT, EM_PROVIDER} from "../shared/event-emitters-mock";

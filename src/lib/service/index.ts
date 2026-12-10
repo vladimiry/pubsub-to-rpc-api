@@ -9,7 +9,7 @@ export function createService<AD extends M.ApiDefinition<AD>, ACA extends PM.Def
         channel,
         apiDefinition,
         callTimeoutMs = PM.ONE_SECOND_MS * 3,
-        logger: _logger_ = PM.LOG_STUB, // tslint:disable-line:variable-name
+        logger: _logger_ = PM.LOG_STUB,
     }: M.CreateServiceInput<AD>,
 ): M.CreateServiceReturn<AD, ACA> {
     const logger: PM.InternalLogger = curryLogger(_logger_);

@@ -1,7 +1,7 @@
-import {ActionType, ScanService} from "./model";
+import {ActionType, type ScanService} from "./model";
 import * as Model from "./model";
 
-export {ActionType, Model, ScanService};
+export {ActionType, Model, type ScanService};
 
 export {createService} from "./service";
 

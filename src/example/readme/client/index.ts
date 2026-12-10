@@ -1,5 +1,3 @@
-// tslint:disable:no-console
-
 import {API_SERVICE} from "../shared";
 import {EM_CLIENT, EM_PROVIDER} from "../shared/event-emitters-mock";
 

@@ -2,7 +2,7 @@ import {Observable} from "rxjs";
 
 import * as M from "../model";
 
-export type Any = any; // tslint:disable-line:no-any
+export type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export type Omit<T, K extends keyof T> = Pick<T, Exclude<keyof T, K>>;
 
@@ -45,7 +45,7 @@ export const MODULE_NAME = "pubsub-to-rpc-api";
 
 export const ONE_SECOND_MS = 1000;
 
-export const EMPTY_FN: M.LoggerFn = () => {}; // tslint:disable-line:no-empty
+export const EMPTY_FN: M.LoggerFn = () => {};
 
 export type InternalLogger = M.Logger & { _private: true };
 

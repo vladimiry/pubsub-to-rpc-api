@@ -1,7 +1,7 @@
 import {evaluate} from "maths.ts";
 import {from, merge} from "rxjs";
 import {promisify} from "util";
-import tcpPing from "tcp-ping";
+import {ping as tcpPing} from "tcp-ping";
 
 import {API_SERVICE, ScannedApiService} from "../shared";
 import {EM_CLIENT, EM_PROVIDER} from "../shared/event-emitters-mock";
@@ -10,7 +10,7 @@ export const API_IMPLEMENTATION: ScannedApiService["ApiImpl"] = {
     evaluateMathExpression: async (input) => Number(String(evaluate(input))),
     httpPing(entries) {
         const promises = entries.map(async (entry) => {
-            const ping = await promisify(tcpPing.ping)(entry);
+            const ping = await promisify(tcpPing)(entry);
             const baseResponse = {domain: ping.address};
             const failed = typeof ping.avg === "undefined" || isNaN(ping.avg);
 

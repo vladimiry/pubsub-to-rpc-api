@@ -2,7 +2,7 @@
 import {deserializeError} from "serialize-error";
 import {filter, finalize, map, mergeMap, takeUntil, takeWhile} from "rxjs/operators";
 import {from, lastValueFrom, NEVER, Observable, race, Subject, throwError, timer} from "rxjs";
-import jsan from "jsan";
+import {parse as jsonParse} from "jsan";
 import UUID from "pure-uuid";
 
 import {curryLogger, curryOwnFunctionMembers, msgpackrUnpack} from "../private/util";
@@ -56,7 +56,7 @@ export function buildClientMethods<AD extends M.ApiDefinition<AD>, ACA extends P
                     payload: listenerArgs[PM.ON_EVENT_LISTENER_DEFAULT_PAYLOAD_ARG_INDEX],
                 };
             }) as M.ClientOnEventResolver<AD, Exclude<ACA, void>>,
-            logger: _logger_, // tslint:disable-line:variable-name
+            logger: _logger_,
         },
         emitters,
     ) => {
@@ -90,7 +90,7 @@ export function buildClientMethods<AD extends M.ApiDefinition<AD>, ACA extends P
             const observableBundle = (() => {
                 type Listener = Parameters<M.EventListener["on"] & M.EventListener["removeListener"]>[1];
                 const subject$ = new Subject<Parameters<Listener>>();
-                const subscriptionArgs = [
+                let subscriptionArgs = [
                     listenChannel,
                     (...listenerArgs: PM.Unpacked<typeof subject$>) => {
                         notificationWrapper(() => subject$.next(listenerArgs));
@@ -116,7 +116,7 @@ export function buildClientMethods<AD extends M.ApiDefinition<AD>, ACA extends P
                     if ("data" in payload) {
                         return [
                             serialization === "jsan"
-                                ? jsan.parse(payload.data as unknown as string)
+                                ? jsonParse(payload.data as unknown as string)
                                 : (
                                     serialization === "msgpackr"
                                         ? msgpackrUnpack(payload.data as unknown as Uint8Array)
