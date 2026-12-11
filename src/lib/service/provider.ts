@@ -78,15 +78,17 @@ export function buildProviderMethods<AD extends M.ApiDefinition<AD>, ACA extends
                     const actionResult:
                         | Observable<ActionUnpackedOutput>
                         | Promise<ActionUnpackedOutput>
-                        | M.SubscribableLike<ActionUnpackedOutput>
-                        = (action as PM.Any).apply(actionCtx, payload.args);
+                        | M.SubscribableLike<ActionUnpackedOutput> = (action as PM.Any).apply(actionCtx, payload.args);
 
                     const handlers = (() => {
                         const emit = (payloadResponse: PM.PayloadResponse<AD>) => {
                             (resolvedArgs?.emitter ?? eventEmitter).emit(serviceOptions.channel, payloadResponse);
                         };
-                        const basePayloadResponse: Readonly<Pick<PM.PayloadResponse<AD>, "uid" | "name" | "type">>
-                            = {type: "response", uid, name};
+                        const basePayloadResponse: Readonly<Pick<PM.PayloadResponse<AD>, "uid" | "name" | "type">> = {
+                            type: "response",
+                            uid,
+                            name,
+                        };
 
                         return {
                             next(value: ActionUnpackedOutput) {
@@ -95,8 +97,8 @@ export function buildProviderMethods<AD extends M.ApiDefinition<AD>, ACA extends
                                 const responseData = serialization === "jsan"
                                     ? jsanStringify(value, undefined, undefined, {refs: true})
                                     : serialization === "msgpackr"
-                                        ? msgpackrPack(value)
-                                        : value;
+                                    ? msgpackrPack(value)
+                                    : value;
                                 emit({...basePayloadResponse, data: responseData as typeof value});
                             },
                             error(error: Error) {
@@ -115,10 +117,10 @@ export function buildProviderMethods<AD extends M.ApiDefinition<AD>, ACA extends
                     const actionResult$ = ("subscribe" in actionResult)
                         ? actionResult
                         : ("subscribeLike" in actionResult)
-                            ? {subscribe: actionResult.subscribeLike.bind(actionResult)}
-                            : ("then" in actionResult && "catch" in actionResult)
-                                ? from(actionResult)
-                                : throwError(() => new Error("Unexpected action result type received"));
+                        ? {subscribe: actionResult.subscribeLike.bind(actionResult)}
+                        : ("then" in actionResult && "catch" in actionResult)
+                        ? from(actionResult)
+                        : throwError(() => new Error("Unexpected action result type received"));
 
                     subscriptions.set(uid, actionResult$.subscribe(handlers));
 

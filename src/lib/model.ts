@@ -58,37 +58,37 @@ export interface Logger {
 interface ScanResult<API> {
     ApiImpl: API;
     ApiImplArgs: {
-        [K in keyof API]: API[K] extends (...args: infer IN) => Observable<unknown> | Promise<unknown> | SubscribableLike<unknown>
-            ? IN
-            : never
+        [K in keyof API]: API[K] extends (...args: infer IN) => Observable<unknown> | Promise<unknown> | SubscribableLike<unknown> ? IN
+            : never;
     };
     ApiImplReturns: {
         [K in keyof API]: API[K] extends (...args: never[]) => Observable<infer OUT> | Promise<infer OUT> | SubscribableLike<infer OUT>
             ? OUT
-            : never
+            : never;
     };
     ApiClient: PM.DropFunctionsContext<API>;
 }
 
-export type ScanService<I extends ({
-    [RN1 in RN]: I[RN1] extends {
-        [RN2 in RN]: <AD extends ApiDefinition<AD>, A extends Actions<AD>>(actions: A, ...rest: never[]) => unknown;
-    } ? I[RN1] : never
-}) extends never
-    ? { [d in RN]: (...args: PM.Any[]) => PM.Any }
-    : { [d in RN]: (...args: PM.Any[]) => PM.Any },
+export type ScanService<
+    I extends ({
+        [RN1 in RN]: I[RN1] extends {
+            [RN2 in RN]: <AD extends ApiDefinition<AD>, A extends Actions<AD>>(actions: A, ...rest: never[]) => unknown;
+        } ? I[RN1]
+            : never;
+    }) extends never ? {[d in RN]: (...args: PM.Any[]) => PM.Any}
+        : {[d in RN]: (...args: PM.Any[]) => PM.Any},
     RN extends string = "register",
-    API extends Parameters<I[RN]>[0] = Parameters<I[RN]>[0]> = ScanResult<API>;
+    API extends Parameters<I[RN]>[0] = Parameters<I[RN]>[0],
+> = ScanResult<API>;
 
-export type ActionContext<ACA extends PM.DefACA = PM.DefACA> = Readonly<{ args: Readonly<ACA> }>;
+export type ActionContext<ACA extends PM.DefACA = PM.DefACA> = Readonly<{args: Readonly<ACA>}>;
 
 type ActionTypeString<T extends "promise" | "observable" | "subscribableLike", IN extends PM.Any = void, OUT extends PM.Any = void> =
-    T
-    &
-    {
+    & T
+    & {
         in: IN;
         out: OUT;
-        outType: T,
+        outType: T;
     };
 
 // TODO use "export type SubscribableLike<T> = Subscribable<T>" so "rxjs.from(subscribable)" call just works
@@ -96,7 +96,7 @@ type ActionTypeString<T extends "promise" | "observable" | "subscribableLike", I
 // because rxjs checks specific Symbol to present in "subscribable", see https://github.com/ReactiveX/rxjs/issues/4532
 export type SubscribableLike<T> = PM.NoExtraProperties<{
     subscribeLike: Subscribable<T>["subscribe"];
-}>
+}>;
 
 export const ActionType = {
     Promise: <IN extends PM.Any = void, OUT extends PM.Any = void>() => {
@@ -123,13 +123,11 @@ export type ApiDefinition<T> = {
 
 export type Actions<AD extends ApiDefinition<AD>, ACA extends PM.DefACA | void = void> = {
     [K in Extract<keyof AD, string>]: AD[K] extends ActionTypeString<infer OUT_WRAP, infer IN, infer OUT>
-        ? OUT_WRAP extends "promise"
-            ? (this: void | (ACA extends PM.DefACA ? ActionContext<ACA> : void), arg: IN) => Promise<OUT>
-            : OUT_WRAP extends "observable"
-                ? (this: void | (ACA extends PM.DefACA ? ActionContext<ACA> : void), arg: IN) => Observable<OUT>
-                : OUT_WRAP extends "subscribableLike"
-                    ? (this: void | (ACA extends PM.DefACA ? ActionContext<ACA> : void), arg: IN) => SubscribableLike<OUT>
-                    : never
+        ? OUT_WRAP extends "promise" ? (this: void | (ACA extends PM.DefACA ? ActionContext<ACA> : void), arg: IN) => Promise<OUT>
+        : OUT_WRAP extends "observable" ? (this: void | (ACA extends PM.DefACA ? ActionContext<ACA> : void), arg: IN) => Observable<OUT>
+        : OUT_WRAP extends "subscribableLike"
+            ? (this: void | (ACA extends PM.DefACA ? ActionContext<ACA> : void), arg: IN) => SubscribableLike<OUT>
+        : never
         : never;
 };
 
@@ -145,7 +143,7 @@ export interface CreateServiceReturn<AD extends ApiDefinition<AD>, ACA extends P
         options?: CreateServiceRegisterOptions<AD, ACA>,
     ) => {
         deregister: () => void;
-        resourcesStat: () => { subscriptionsCount: number; }
+        resourcesStat: () => {subscriptionsCount: number};
     };
     call: <A extends PM.DropFunctionsContext<Actions<AD, ACA>>, N extends keyof A = keyof A>(
         name: N,
@@ -168,5 +166,6 @@ export interface CreateServiceInput<AD extends ApiDefinition<AD>> {
     logger?: Logger;
 }
 
-export type CreateServiceOptions<AD extends ApiDefinition<AD>> =
-    Readonly<PM.Omit<Required<CreateServiceInput<AD>>, "logger"> & { logger: PM.InternalLogger }>;
+export type CreateServiceOptions<AD extends ApiDefinition<AD>> = Readonly<
+    PM.Omit<Required<CreateServiceInput<AD>>, "logger"> & {logger: PM.InternalLogger}
+>;

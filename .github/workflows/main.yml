@@ -36,6 +36,6 @@ jobs:
           npm --version
           pnpm --version
           pnpm install --frozen-lockfile
-          pnpm run lib
           pnpm run example:run
           pnpm run example:test
+          pnpm run lib:test

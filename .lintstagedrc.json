@@ -1,6 +1,9 @@
 {
-  "*.ts": [
-    "npx format-imports",
-    "npx eslint --fix"
+  "**/*.{js,ts}": [
+    "pnpm run lint --fix",
+    "format-imports"
+  ],
+  "**/*.{js,ts,json,yaml,yml}": [
+    "dprint fmt"
   ]
 }

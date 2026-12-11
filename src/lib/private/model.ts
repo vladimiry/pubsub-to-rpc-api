@@ -6,13 +6,11 @@ export type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export type Omit<T, K extends keyof T> = Pick<T, Exclude<keyof T, K>>;
 
-export type Unpacked<T> =
-    T extends Promise<infer U2> ? U2 :
-        T extends Observable<infer U3> ? U3 :
-            T;
+export type Unpacked<T> = T extends Promise<infer U2> ? U2
+    : T extends Observable<infer U3> ? U3
+    : T;
 export type DropFunctionsContext<T> = {
-    [K in keyof T]: T[K] extends (this: infer THIS, ...args: infer A) => infer R
-        ? (this: void, ...args: A) => R
+    [K in keyof T]: T[K] extends (this: infer THIS, ...args: infer A) => infer R ? (this: void, ...args: A) => R
         : never;
 };
 
@@ -23,18 +21,20 @@ interface PayloadBase<AD extends M.ApiDefinition<AD>> {
     name: keyof M.Actions<AD>;
 }
 
-export type PayloadRequest<AD extends M.ApiDefinition<AD>> = PayloadBase<AD>
+export type PayloadRequest<AD extends M.ApiDefinition<AD>> =
+    & PayloadBase<AD>
     & (
-    | ({ type: "request"; args: Parameters<M.Actions<AD>[keyof M.Actions<AD>]>; } & Pick<M.CallOptions<AD>, "serialization">)
-    | ({ type: "unsubscribe-request"; reason: "finish promise" | "timeout"; })
+        | ({type: "request"; args: Parameters<M.Actions<AD>[keyof M.Actions<AD>]>} & Pick<M.CallOptions<AD>, "serialization">)
+        | ({type: "unsubscribe-request"; reason: "finish promise" | "timeout"})
     );
 
-export type PayloadResponse<AD extends M.ApiDefinition<AD>> = PayloadBase<AD>
-    & ({ type: "response"; })
+export type PayloadResponse<AD extends M.ApiDefinition<AD>> =
+    & PayloadBase<AD>
+    & ({type: "response"})
     & (
-    | { data: Unpacked<ReturnType<M.Actions<AD>[keyof M.Actions<AD>]>> }
-    | { complete: true }
-    | { error: Any }
+        | {data: Unpacked<ReturnType<M.Actions<AD>[keyof M.Actions<AD>]>>}
+        | {complete: true}
+        | {error: Any}
     );
 
 export type Payload<AD extends M.ApiDefinition<AD>> = PayloadRequest<AD> | PayloadResponse<AD>;
@@ -47,7 +47,7 @@ export const ONE_SECOND_MS = 1000;
 
 export const EMPTY_FN: M.LoggerFn = () => {};
 
-export type InternalLogger = M.Logger & { _private: true };
+export type InternalLogger = M.Logger & {_private: true};
 
 export const LOG_STUB: Readonly<InternalLogger> = {
     _private: true,

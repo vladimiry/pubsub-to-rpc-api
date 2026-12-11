@@ -36,7 +36,7 @@ export function subscribableLikeToObservable<T>(
             error: subscriber.error.bind(subscriber),
             complete: subscriber.complete.bind(subscriber),
         });
-    })
+    });
 }
 
 export function buildClientMethods<AD extends M.ApiDefinition<AD>, ACA extends PM.DefACA | void = void>(
@@ -80,10 +80,14 @@ export function buildClientMethods<AD extends M.ApiDefinition<AD>, ACA extends P
                 args: actionArgs,
             } as const;
             const emitUnsubscribeSignalToProvider = (
-                {reason}: Pick<Extract<PM.PayloadRequest<AD>, { type: "unsubscribe-request" }>, "reason">,
+                {reason}: Pick<Extract<PM.PayloadRequest<AD>, {type: "unsubscribe-request"}>, "reason">,
             ) => {
-                const payload: Extract<PM.PayloadRequest<AD>, { type: "unsubscribe-request" }>
-                    = {type: "unsubscribe-request", uid: request.uid, name: request.name, reason};
+                const payload: Extract<PM.PayloadRequest<AD>, {type: "unsubscribe-request"}> = {
+                    type: "unsubscribe-request",
+                    uid: request.uid,
+                    name: request.name,
+                    reason,
+                };
                 emitter.emit(emitChannel, payload);
                 logger.debug(`"unsubscribe-request" signal sent to provider, source: "${reason}"`, JSON.stringify(payload));
             };
@@ -170,8 +174,8 @@ export function buildClientMethods<AD extends M.ApiDefinition<AD>, ACA extends P
             return apiActionType === "promise"
                 ? lastValueFrom(result$)
                 : apiActionType === "subscribableLike"
-                    ? observableToSubscribableLike(result$)
-                    : result$;
+                ? observableToSubscribableLike(result$)
+                : result$;
         }) as PM.Any; // TODO TS: get rid of typecasting
     };
 
@@ -181,11 +185,12 @@ export function buildClientMethods<AD extends M.ApiDefinition<AD>, ACA extends P
             emitters,
             defaultOptions = {timeoutMs: serviceOptions.callTimeoutMs},
         ) {
-            return (name, options = defaultOptions) => call(
-                name,
-                {...defaultOptions, ...options},
-                emitters,
-            );
+            return (name, options = defaultOptions) =>
+                call(
+                    name,
+                    {...defaultOptions, ...options},
+                    emitters,
+                );
         },
     };
 }

@@ -2,5 +2,5 @@ allowBuilds:
   esbuild: true
   msgpackr-extract: true
 overrides:
-  typescript: "^6"
-  eslint: "^10"
+  typescript: '^6'
+  eslint: '^10'

@@ -16,9 +16,9 @@ import UUID from "pure-uuid";
 
 test.serial("calling 3 methods", async (t) => {
     const apiDefinition = {
-        method1: ActionType.Promise<{ input1: string }, { output1: number }>(),
-        method2: ActionType.Observable<number, { output2: number }>(),
-        method3: ActionType.SubscribableLike<number, { output3: number }>(),
+        method1: ActionType.Promise<{input1: string}, {output1: number}>(),
+        method2: ActionType.Observable<number, {output2: number}>(),
+        method3: ActionType.SubscribableLike<number, {output3: number}>(),
     };
     const channel = randomStr();
     const service = createService({channel, apiDefinition});
@@ -37,10 +37,11 @@ test.serial("calling 3 methods", async (t) => {
     service.register(
         {
             method1: async () => method1Expected,
-            method2: (val) => interval(150).pipe(
-                take(3),
-                map((v) => ({output2: val * v})),
-            ),
+            method2: (val) =>
+                interval(150).pipe(
+                    take(3),
+                    map((v) => ({output2: val * v})),
+                ),
             method3: (val) => {
                 const observable$ = interval(250).pipe(
                     take(3),
@@ -74,14 +75,12 @@ test.serial("calling 3 methods", async (t) => {
         sinonMatch((request: PM.PayloadRequest<typeof apiDefinition>) => {
             const uid = Boolean(request.uid.length);
             const type = request.type === "request";
-            const name = request.name === "method1" || request.name === "method2"
+            const name = request.name === "method1" || request.name === "method2";
             const data = "args" in request
                 ? (
                     (request.name === "method1" && request.args[0] === method1Input)
-                    ||
-                    (request.name === "method2" && request.args[0] === method2Input)
-                    ||
-                    (request.name === "method3" && request.args[0] === method3Input)
+                    || (request.name === "method2" && request.args[0] === method2Input)
+                    || (request.name === "method3" && request.args[0] === method3Input)
                 )
                 : false;
 
@@ -95,13 +94,10 @@ test.serial("calling 3 methods", async (t) => {
             const uid = Boolean(response.uid.length);
             const type = response.type === "response";
             const data = "data" in response
-                &&
-                (
+                && (
                     response.data === method1Expected
-                    ||
-                    response.data === method2ExpectedItems as PM.Any
-                    ||
-                    response.data === method3ExpectedItems as PM.Any
+                    || response.data === method2ExpectedItems as PM.Any
+                    || response.data === method3ExpectedItems as PM.Any
                 );
 
             return uid && type && data;
@@ -120,9 +116,10 @@ test.serial("backend error", async (t) => {
 
     service.register(
         {
-            method: (input) => isNaN(Number(input))
-                ? throwError(() => new Error(`"${input}" can't be parsed to number`))
-                : of(Number(input)),
+            method: (input) =>
+                isNaN(Number(input))
+                    ? throwError(() => new Error(`"${input}" can't be parsed to number`))
+                    : of(Number(input)),
         },
         emitter,
     );
@@ -209,8 +206,8 @@ test.serial("zero timeout", async (t) => {
 
 test.serial("calling method without arguments", async (t) => {
     const apiDefinition = {
-        methodObservable: ActionType.Observable/* default generics values: <[] , void> */(),
-        methodPromise: ActionType.Promise/* default generics values: <[] , void> */(),
+        methodObservable: ActionType.Observable /* default generics values: <[] , void> */(),
+        methodPromise: ActionType.Promise /* default generics values: <[] , void> */(),
     };
     const channel = randomStr();
     const service = createService({channel, apiDefinition});
@@ -244,21 +241,19 @@ test.serial("stream", async (t) => {
     const service = createService({
         channel,
         apiDefinition: {
-            stream: ActionType.Observable<{ start: number, count: number, delayMs: number }, number>(),
+            stream: ActionType.Observable<{start: number; count: number; delayMs: number}, number>(),
         },
     });
     const em = new EventEmitter();
 
     service.register({
-            stream(input) {
-                return interval(input.delayMs).pipe(
-                    take(input.count),
-                    map((value) => input.start + value),
-                );
-            },
+        stream(input) {
+            return interval(input.delayMs).pipe(
+                take(input.count),
+                map((value) => input.start + value),
+            );
         },
-        em,
-    );
+    }, em);
     const start = 10;
     const count = 5;
     const delayMs = 250;
@@ -278,7 +273,7 @@ test.serial("preserve references (jsan)", async (t) => {
     try {
         interface O1 {
             n: number;
-            o: { s: string };
+            o: {s: string};
         }
 
         interface Output {
@@ -296,8 +291,8 @@ test.serial("preserve references (jsan)", async (t) => {
         const structureCloningCaller = service.caller(emOpts, {timeoutMs: 500, serialization: "jsan"});
         const expectedDataO1 = {n: 123, o: {s: "345"}};
         const expectedData = {o1: expectedDataO1, o1_list: [expectedDataO1, expectedDataO1, expectedDataO1]};
-        // eslint-disable-next-line @stylistic/max-len
-        const expectedJsanStr = `{"o1":{"n":${expectedDataO1.n},"o":{"s":"${expectedDataO1.o.s}"}},"o1_list":[{"$jsan":"$.o1"},{"$jsan":"$.o1"},{"$jsan":"$.o1"}]}`;
+        const expectedJsanStr =
+            `{"o1":{"n":${expectedDataO1.n},"o":{"s":"${expectedDataO1.o.s}"}},"o1_list":[{"$jsan":"$.o1"},{"$jsan":"$.o1"},{"$jsan":"$.o1"}]}`; // eslint-disable-line @stylistic/max-len
 
         service.register({
             method: (clone) => {
@@ -352,7 +347,7 @@ test.serial("preserve references (jsan)", async (t) => {
 test.serial("preserve references (msgpackr)", async (t) => {
     interface O1 {
         n: number;
-        o: { s: string };
+        o: {s: string};
     }
 
     interface Output {
@@ -426,7 +421,7 @@ test.serial("msgpackr: response data holds only the response", async (t) => {
         const [{data}] = emitSpy.getCalls()
             .map(({args: [, payload]}) => payload)
             .filter((payload) => payload.type === "response" && "data" in payload)
-            .reverse() as Array<{ data: Uint8Array }>;
+            .reverse() as Array<{data: Uint8Array}>;
         // the data isn't a view on a bigger buffer, IPC transports would clone all of it
         t.is(data.byteOffset, 0);
         t.is(data.buffer.byteLength, data.byteLength);
