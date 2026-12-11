@@ -1,12 +1,12 @@
 {
   "name": "pubsub-to-rpc-api",
-  "version": "9.0.1",
+  "version": "10.0.0",
   "description": "Converting publish-subscribe/IPC-like interaction model into the request/response model powered by RxJS",
   "author": "Vladimir Yakovlev <1560781+vladimiry@users.noreply.github.com> (https://github.com/vladimiry)",
   "license": "MIT",
   "repository": "git@github.com:vladimiry/pubsub-to-rpc-api.git",
   "engines": {
-    "node": "^20.0.0 || ^22.0.0 || ^24.0.0 || ^26.0.0"
+    "node": "^24.0.0 || ^26.0.0"
   },
   "keywords": [
     "pubsub",
