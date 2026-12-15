@@ -16,6 +16,8 @@
   ],
   "main": "./lib/index.js",
   "scripts": {
+    "prepare": "npm-run-all prepare:lefthook",
+    "prepare:lefthook": "lefthook install --reset-hooks-path",
     "example:run": "npm-run-all lib:clean lib:compile example:clean example:compile example:exec",
     "example:clean": "rimraf ./output/example",
     "example:compile": "tsc --listEmittedFiles -p ./src/example/tsconfig.json --outDir ./output/example",
@@ -28,7 +30,7 @@
     "lib:compile:3": "tsc --listEmittedFiles -p ./src/lib/tsconfig.json",
     "lib:compile": "npm-run-all lib:compile:1 lib:compile:2 lib:compile:3",
     "lib:test": "cross-env NODE_PATH=. TS_NODE_PROJECT=./test/tsconfig.json ava --verbose \"./test/**/*.{spec,test}.ts\"",
-    "lint": "eslint ."
+    "lint": "eslint --config eslint.config.js --no-warn-ignored"
   },
   "dependencies": {
     "jsan": "^3.1.14",
@@ -53,6 +55,7 @@
     "eslint-plugin-import-x": "^4.19.0",
     "format-imports": "^4.0.7",
     "globals": "^17.15.0",
+    "lefthook": "^2.3.3",
     "maths.ts": "^0.0.8",
     "npm-run-all2": "9.1.0",
     "rimraf": "^6.0.1",
