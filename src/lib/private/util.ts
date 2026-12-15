@@ -60,3 +60,14 @@ export function curryOwnFunctionMembers<T extends object | ((...a: PM.Any[]) => 
 export function curryLogger<T extends {_private: true}>(logger: M.Logger): typeof logger & T {
     return curryOwnFunctionMembers(logger, `[${PM.MODULE_NAME}]`) as PM.Any; // TODO get rid of typecasting
 }
+
+export const defer: (fn: () => void) => void = (() => {
+    if (typeof setImmediate === "function") {
+        return (fn) => {
+            setImmediate(fn);
+        };
+    }
+    return (fn) => {
+        setTimeout(fn, 0);
+    };
+})();

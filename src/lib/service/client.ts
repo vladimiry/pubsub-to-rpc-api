@@ -5,7 +5,7 @@ import {from, lastValueFrom, NEVER, Observable, race, Subject, throwError, timer
 import {parse as jsonParse} from "jsan";
 import UUID from "pure-uuid";
 
-import {curryLogger, curryOwnFunctionMembers, msgpackrUnpack} from "../private/util";
+import {curryLogger, curryOwnFunctionMembers, defer, msgpackrUnpack} from "../private/util";
 import * as M from "../model";
 import * as PM from "../private/model";
 
@@ -165,7 +165,7 @@ export function buildClientMethods<AD extends M.ApiDefinition<AD>, ACA extends P
                 }),
             );
 
-            setImmediate(() => emitter.emit(emitChannel, request));
+            defer(() => emitter.emit(emitChannel, request));
 
             // TODO TS: get rid of typecasting
             // TODO TS: value should be automatically inferred as "promise" | "observable" | "subscribableLike"
